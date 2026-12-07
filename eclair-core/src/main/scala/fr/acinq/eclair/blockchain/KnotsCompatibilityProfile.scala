@@ -79,10 +79,14 @@ object KnotsCompatibilityProfile {
     } else {
       val activationHeight_opt = optionalInt(config, "xbt.regtest.blake2b-activation-height")
       val rdtsExpiryTime_opt = optionalLong(config, "xbt.regtest.rdts-expiry-time")
-      profile.copy(consensus = profile.consensus.copy(
-        blake2bHeight = activationHeight_opt.getOrElse(profile.consensus.blake2bHeight),
-        rdtsExpiryTime = rdtsExpiryTime_opt.getOrElse(profile.consensus.rdtsExpiryTime)
-      ))
+      val consensus = profile.consensus.copy(
+        profile.consensus.powLimit,
+        activationHeight_opt.getOrElse(profile.consensus.blake2bHeight),
+        profile.consensus.blake2bTargetShift,
+        rdtsExpiryTime_opt.getOrElse(profile.consensus.rdtsExpiryTime),
+        profile.consensus.coinbaseMaturity
+      )
+      profile.copy(consensus = consensus)
     }
   }
 
