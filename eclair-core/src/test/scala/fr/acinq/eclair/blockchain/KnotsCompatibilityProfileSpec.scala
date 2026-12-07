@@ -14,6 +14,7 @@
 
 package fr.acinq.eclair.blockchain
 
+import com.typesafe.config.ConfigFactory
 import org.scalatest.funsuite.AnyFunSuite
 
 class KnotsCompatibilityProfileSpec extends AnyFunSuite {
@@ -32,6 +33,28 @@ class KnotsCompatibilityProfileSpec extends AnyFunSuite {
     assert(KnotsCompatibilityProfile.Regtest.consensus.blake2bHeight == Int.MaxValue)
     assert(KnotsCompatibilityProfile.Regtest.consensus.blake2bTargetShift == 20)
     assert(KnotsCompatibilityProfile.Regtest.consensus.rdtsExpiryTime == Long.MinValue)
+
+    val config = ConfigFactory.parseString("""
+      xbt.regtest.blake2b-activation-height = null
+      xbt.regtest.rdts-expiry-time = null
+    """)
+    val configuredDefault = KnotsCompatibilityProfile.forNetwork(NetworkProfile.Regtest, config)
+    assert(configuredDefault.consensus == KnotsCompatibilityProfile.Regtest.consensus)
+  }
+
+  test("regtest can use an explicitly configured Knots schedule") {
+    val config = ConfigFactory.parseString("""
+      xbt.regtest.blake2b-activation-height = 150
+      xbt.regtest.rdts-expiry-time = 1819756800
+    """)
+
+    val profile = KnotsCompatibilityProfile.forNetwork(NetworkProfile.Regtest, config)
+
+    assert(profile.consensus.blake2bHeight == 150)
+    assert(profile.consensus.blake2bTargetShift == 20)
+    assert(profile.consensus.rdtsExpiryTime == 1819756800L)
+    assert(KnotsCompatibilityProfile.forNetwork(NetworkProfile.Mainnet, config) == KnotsCompatibilityProfile.Mainnet)
+    assert(KnotsCompatibilityProfile.forNetwork(NetworkProfile.Testnet4, config) == KnotsCompatibilityProfile.Testnet4)
   }
 
   test("profiles resolve from the configured network profile") {

@@ -105,11 +105,23 @@ Eclair also invokes these required startup RPC methods:
 
 Compatibility is determined by the selected XBT profile, reported consensus
 schedule, genesis identity, Knots software marker, and required RPC behavior.
-Regtest keeps the
-BLAKE2b fork and reduced-data deployment unscheduled by default, matching Knots.
-The current `getdeploymentinfo` RPC does not expose the BLAKE2b target shift, so
-Eclair uses the target shift pinned in its selected XBT profile and cannot
-compare that value with the running node through startup RPC.
+Regtest keeps the BLAKE2b fork and reduced-data deployment unscheduled by
+default, matching Knots. For a regtest node intentionally started with a custom
+schedule, configure Eclair with the same expected BLAKE2b activation height and
+RDTS expiry:
+
+```conf
+eclair.chain = "regtest"
+eclair.xbt.regtest.blake2b-activation-height = 150
+eclair.xbt.regtest.rdts-expiry-time = 1819756800
+```
+
+These settings only configure Eclair's expected profile; they do not configure
+Knots. Startup validation remains strict and rejects missing or mismatched
+schedule data from Knots. The regtest target shift remains `20`. The current
+`getdeploymentinfo` RPC does not expose the BLAKE2b target shift, so Eclair uses
+the target shift pinned in its selected XBT profile and cannot compare that
+value with the running node through startup RPC.
 
 ## Customize features
 
