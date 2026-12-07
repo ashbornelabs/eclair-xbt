@@ -700,7 +700,7 @@ object NodeParams extends Logging {
       initialRandomReconnectDelay = FiniteDuration(config.getDuration("initial-random-reconnect-delay").getSeconds, TimeUnit.SECONDS),
       maxReconnectInterval = FiniteDuration(config.getDuration("max-reconnect-interval").getSeconds, TimeUnit.SECONDS),
       chainHash = chainHash,
-      blake2bActivationHeight = KnotsCompatibilityProfile.forNetwork(NetworkProfile.fromName(config.getString("chain")).get).consensus.blake2bHeight,
+      blake2bActivationHeight = KnotsCompatibilityProfile.forNetwork(NetworkProfile.fromName(config.getString("chain")).get, config).consensus.blake2bHeight,
       invoiceExpiry = FiniteDuration(config.getDuration("invoice-expiry").getSeconds, TimeUnit.SECONDS),
       multiPartPaymentExpiry = FiniteDuration(config.getDuration("multi-part-payment-expiry").getSeconds, TimeUnit.SECONDS),
       peerConnectionConf = PeerConnection.Conf(

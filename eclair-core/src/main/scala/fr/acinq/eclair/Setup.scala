@@ -102,7 +102,7 @@ class Setup(val datadir: File,
   val Seeds(nodeSeed, channelSeed) = seeds_opt.getOrElse(NodeParams.getSeeds(datadir))
   val chain = config.getString("chain")
   val networkProfile = NetworkProfile.fromName(chain).getOrElse(throw new RuntimeException(s"invalid chain '$chain'"))
-  val knotsCompatibilityProfile = KnotsCompatibilityProfile.forNetwork(networkProfile)
+  val knotsCompatibilityProfile = KnotsCompatibilityProfile.forNetwork(networkProfile, config)
   val chainCheckTx = networkProfile match {
     case NetworkProfile.Mainnet => Some("2157b554dcfda405233906e461ee593875ae4b1b97615872db6a25130ecc1dd6") // coinbase of #500000
     case NetworkProfile.Testnet4 => Some("5c50d460b3b98ea0c70baa0f50d1f0cc6ffa553788b4a7e23918bcdd558828fa") // coinbase of #40000 on testnet4

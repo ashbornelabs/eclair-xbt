@@ -15,6 +15,7 @@
 package fr.acinq.eclair.blockchain
 
 import com.ashbornelabs.bitcoin.xbt.ConsensusParams
+import com.typesafe.config.Config
 
 /**
  * The XBT consensus and startup-RPC policy derived from the pinned Bitcoin
@@ -66,4 +67,28 @@ object KnotsCompatibilityProfile {
 
   def forNetwork(networkProfile: NetworkProfile): KnotsCompatibilityProfile =
     profilesByNetwork.getOrElse(networkProfile, throw new RuntimeException(s"unsupported network profile '$networkProfile'"))
+
+  /**
+   * Resolve the expected Knots schedule for a network, applying optional XBT regtest overrides.
+   * The regtest defaults remain unscheduled when the override values are unset.
+   */
+  def forNetwork(networkProfile: NetworkProfile, config: Config): KnotsCompatibilityProfile = {
+    val profile = forNetwork(networkProfile)
+    if (networkProfile != NetworkProfile.Regtest) {
+      profile
+    } else {
+      val activationHeight_opt = optionalInt(config, "xbt.regtest.blake2b-activation-height")
+      val rdtsExpiryTime_opt = optionalLong(config, "xbt.regtest.rdts-expiry-time")
+      profile.copy(consensus = profile.consensus.copy(
+        blake2bHeight = activationHeight_opt.getOrElse(profile.consensus.blake2bHeight),
+        rdtsExpiryTime = rdtsExpiryTime_opt.getOrElse(profile.consensus.rdtsExpiryTime)
+      ))
+    }
+  }
+
+  private def optionalInt(config: Config, path: String): Option[Int] =
+    if (config.hasPathOrNull(path) && !config.getIsNull(path)) Some(config.getInt(path)) else None
+
+  private def optionalLong(config: Config, path: String): Option[Long] =
+    if (config.hasPathOrNull(path) && !config.getIsNull(path)) Some(config.getLong(path)) else None
 }
