@@ -105,6 +105,17 @@ class PeerConnectionSpec extends TestKitBaseClass with FixtureAnyFunSuiteLike wi
     connect(xbtNodeParams, remoteNodeId, switchboard, router, connection, transport, peerConnection, peer, nonXbtRemoteInit)
   }
 
+  test("connect to an XBT peer that advertises option_blake2b") { f =>
+    import f._
+    val xbtNodeParams = nodeParams.copy(features = nodeParams.features.add(Features.Blake2b, Mandatory))
+    val remoteFeatures = Features(Bob.nodeParams.features.add(Features.Blake2b, Mandatory).initFeatures().toByteVector).initFeatures()
+    assert(remoteFeatures.hasFeature(Features.Blake2b, Some(Mandatory)))
+    assert(remoteFeatures.encoded_opt.nonEmpty)
+    val remoteInit = protocol.Init(remoteFeatures)
+
+    connect(xbtNodeParams, remoteNodeId, switchboard, router, connection, transport, peerConnection, peer, remoteInit)
+  }
+
   test("send incoming connection's remote address in init") { f =>
     import f._
     val probe = TestProbe()

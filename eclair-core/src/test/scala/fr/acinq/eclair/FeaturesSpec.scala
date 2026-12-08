@@ -99,6 +99,20 @@ class FeaturesSpec extends AnyFunSuite {
     assert(Features.validateFeatureVector(mandatoryBlake2b).isEmpty)
   }
 
+  test("removing a feature clears its mandatory and optional encoded bits") {
+    val features = Features[Feature](
+      Map[Feature, FeatureSupport](Blake2b -> Mandatory, UnifiedSigs -> Optional),
+      Some(EncodedFeatures.fromFeatureBits(Set(512, 513, 515, 1000)))
+    )
+
+    val withoutBlake2b = features.remove(Blake2b)
+
+    assert(!withoutBlake2b.hasFeature(Blake2b))
+    assert(withoutBlake2b.encoded_opt.exists(encoded => !encoded.hasFeature(Blake2b)))
+    assert(withoutBlake2b.hasFeature(UnifiedSigs, Some(Optional)))
+    assert(withoutBlake2b.encoded_opt.exists(_.hasFeatureBit(1000)))
+  }
+
   test("features dependencies") {
     val testCases = Map(
       bin"                                " -> true,

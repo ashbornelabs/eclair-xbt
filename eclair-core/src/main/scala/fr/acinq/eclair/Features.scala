@@ -107,6 +107,11 @@ case class EncodedFeatures(bin: ByteVector) {
       false
     }
   }
+
+  def remove(feature: Feature): EncodedFeatures = {
+    val featureBits = (0L until (bin.size * 8)).iterator.filter(hasFeatureBit).map(_.toInt).toSet
+    EncodedFeatures.fromFeatureBits(featureBits -- Set(feature.mandatory, feature.optional))
+  }
 }
 
 object EncodedFeatures {
@@ -194,7 +199,7 @@ case class Features[T <: Feature](activated: Map[T, FeatureSupport], encoded_opt
 
   def add(feature: T, support: FeatureSupport): Features[T] = copy(activated = activated + (feature -> support))
 
-  def remove(feature: T): Features[T] = copy(activated = activated - feature)
+  def remove(feature: T): Features[T] = copy(activated = activated - feature, encoded_opt = encoded_opt.map(_.remove(feature)))
 
   def toByteVector: ByteVector = {
     val activatedFeatureBytes = EncodedFeatures.fromFeatureBits(activated.map { case (feature, support) => feature.supportBit(support) }.toSet).bin
