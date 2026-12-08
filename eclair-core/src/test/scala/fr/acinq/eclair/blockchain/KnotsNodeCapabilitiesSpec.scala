@@ -14,6 +14,7 @@
 
 package fr.acinq.eclair.blockchain
 
+import com.typesafe.config.ConfigFactory
 import org.json4s.jackson.JsonMethods.parse
 import org.scalatest.funsuite.AnyFunSuite
 
@@ -43,6 +44,21 @@ class KnotsNodeCapabilitiesSpec extends AnyFunSuite {
     val regtest = KnotsNodeCapabilities("/Knots:29.4.3/", None, None, None)
 
     assert(regtest.compatibilityErrors(KnotsCompatibilityProfile.Regtest).isEmpty)
+  }
+
+  test("accept the configured regtest schedule and reject missing or mismatched values") {
+    val config = ConfigFactory.parseString("""
+      xbt.regtest.blake2b-activation-height = 150
+      xbt.regtest.rdts-expiry-time = 1819756800
+    """)
+    val profile = KnotsCompatibilityProfile.forNetwork(NetworkProfile.Regtest, config)
+    val matching = KnotsNodeCapabilities("/Knots:29.4.3/", Some(150L), Some(150L), Some(1819756800L))
+    val missing = KnotsNodeCapabilities("/Knots:29.4.3/", None, None, None)
+    val mismatched = KnotsNodeCapabilities("/Knots:29.4.3/", Some(151L), Some(151L), Some(1819756801L))
+
+    assert(matching.compatibilityErrors(profile).isEmpty)
+    assert(missing.compatibilityErrors(profile).size == 3)
+    assert(mismatched.compatibilityErrors(profile).size == 3)
   }
 
   test("report non-Knots identity and every mismatched deployment value") {
