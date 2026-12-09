@@ -78,12 +78,21 @@ private[channel] object ChannelCodecs5 {
       (cf: ChannelFeatures) => Features(cf.features.map(f => f -> FeatureSupport.Mandatory).toMap).toByteVector // we encode features as mandatory, by convention
     )
 
+    private val unifiedAnchorOutputsCommitmentFormatCodec: Codec[Transactions.UnifiedAnchorOutputsCommitmentFormat] =
+      discriminated[Transactions.AnchorOutputsCommitmentFormat].by(uint8)
+        .typecase(0x01, provide(Transactions.UnsafeLegacyAnchorOutputsCommitmentFormat))
+        .typecase(0x02, provide(Transactions.ZeroFeeHtlcTxAnchorOutputsCommitmentFormat))
+        .xmap(Transactions.UnifiedAnchorOutputsCommitmentFormat.apply, _.underlying)
+
     private val commitmentFormatCodec: Codec[Transactions.CommitmentFormat] = discriminated[Transactions.CommitmentFormat].by(uint8)
       .typecase(0x01, provide(Transactions.UnsafeLegacyAnchorOutputsCommitmentFormat))
       .typecase(0x02, provide(Transactions.ZeroFeeHtlcTxAnchorOutputsCommitmentFormat))
       .typecase(0x03, provide(Transactions.PhoenixSimpleTaprootChannelCommitmentFormat))
       .typecase(0x04, provide(Transactions.ZeroFeeHtlcTxSimpleTaprootChannelCommitmentFormat))
       .typecase(0x05, provide(Transactions.ZeroFeeCommitmentFormat))
+      // XBT unified-sighash formats use new discriminants to preserve the existing persisted format identifiers.
+      .typecase(0x06, unifiedAnchorOutputsCommitmentFormatCodec)
+      .typecase(0x07, provide(Transactions.UnifiedZeroFeeCommitmentFormat))
       // 0x00 was used for pre-anchor channels, which have been deprecated after eclair v0.13.1.
       .typecase(0x00, fail[Transactions.CommitmentFormat](Err("some of your channels are not using anchor outputs: you must restart with your previous eclair version and close those channels before updating to this version of eclair (see the release notes for more details)")))
 
