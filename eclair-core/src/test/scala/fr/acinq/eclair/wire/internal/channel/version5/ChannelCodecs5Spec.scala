@@ -10,8 +10,8 @@ import fr.acinq.eclair.channel.fund.InteractiveTxBuilder.{InteractiveTxParams, P
 import fr.acinq.eclair.channel.fund.InteractiveTxSigningSession.UnsignedLocalCommit
 import fr.acinq.eclair.channel.fund.{InteractiveTxBuilder, InteractiveTxSigningSession}
 import fr.acinq.eclair.transactions.CommitmentSpec
-import fr.acinq.eclair.transactions.Transactions.ZeroFeeHtlcTxAnchorOutputsCommitmentFormat
-import fr.acinq.eclair.wire.internal.channel.version5.ChannelCodecs5.Codecs.{dualFundingStatusCodec, remoteChannelParamsCodec}
+import fr.acinq.eclair.transactions.Transactions.{UnifiedAnchorOutputsCommitmentFormat, UnifiedZeroFeeCommitmentFormat, UnsafeLegacyAnchorOutputsCommitmentFormat, ZeroFeeHtlcTxAnchorOutputsCommitmentFormat}
+import fr.acinq.eclair.wire.internal.channel.version5.ChannelCodecs5.Codecs.{commitmentFormatCodec, dualFundingStatusCodec, remoteChannelParamsCodec}
 import fr.acinq.eclair.wire.internal.channel.version5.ChannelCodecs5.channelDataCodec
 import fr.acinq.eclair.wire.protocol.{LiquidityAds, TxSignatures}
 import fr.acinq.eclair.{CltvExpiryDelta, Features, MilliSatoshiLong, UInt64, randomBytes32, randomKey}
@@ -19,6 +19,19 @@ import org.scalatest.funsuite.AnyFunSuite
 import scodec.bits.{ByteVector, HexStringSyntax}
 
 class ChannelCodecs5Spec extends AnyFunSuite {
+
+  test("encode/decode XBT unified commitment formats") {
+    val commitmentFormats = Seq(
+      UnifiedAnchorOutputsCommitmentFormat(UnsafeLegacyAnchorOutputsCommitmentFormat),
+      UnifiedAnchorOutputsCommitmentFormat(ZeroFeeHtlcTxAnchorOutputsCommitmentFormat),
+      UnifiedZeroFeeCommitmentFormat
+    )
+    commitmentFormats.foreach { format =>
+      val encoded = commitmentFormatCodec.encode(format).require
+      val decoded = commitmentFormatCodec.decodeValue(encoded).require
+      assert(decoded == format)
+    }
+  }
 
   test("encode/decode rbf status") {
     val channelId = randomBytes32()
