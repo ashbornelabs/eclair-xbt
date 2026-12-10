@@ -5,6 +5,7 @@ import akka.actor.typed.Behavior
 import akka.actor.typed.scaladsl.{ActorContext, Behaviors, TimerScheduler}
 import com.ashbornelabs.bitcoin.xbt.scalacompat.{Script, ScriptElt}
 import fr.acinq.eclair.blockchain.OnChainAddressGenerator
+import fr.acinq.eclair.blockchain.bitcoind.rpc.BitcoinCoreClient.AddressType
 
 import java.util.concurrent.atomic.AtomicReference
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -24,10 +25,10 @@ object OnChainAddressRefresher {
   private case object Done extends Command
   // @formatter:on
 
-  def apply(generator: OnChainAddressGenerator, finalPubkeyScript: AtomicReference[Seq[ScriptElt]], delay: FiniteDuration): Behavior[Command] = {
+  def apply(generator: OnChainAddressGenerator, finalPubkeyScript: AtomicReference[Seq[ScriptElt]], delay: FiniteDuration, addressType_opt: Option[AddressType] = None): Behavior[Command] = {
     Behaviors.setup { context =>
       Behaviors.withTimers { timers =>
-        val refresher = new OnChainAddressRefresher(generator, finalPubkeyScript, context, timers, delay)
+        val refresher = new OnChainAddressRefresher(generator, finalPubkeyScript, context, timers, delay, addressType_opt)
         refresher.idle()
       }
     }
@@ -37,7 +38,8 @@ object OnChainAddressRefresher {
 private class OnChainAddressRefresher(generator: OnChainAddressGenerator,
                                       finalPubkeyScript: AtomicReference[Seq[ScriptElt]],
                                       context: ActorContext[OnChainAddressRefresher.Command],
-                                      timers: TimerScheduler[OnChainAddressRefresher.Command], delay: FiniteDuration) {
+                                      timers: TimerScheduler[OnChainAddressRefresher.Command], delay: FiniteDuration,
+                                      addressType_opt: Option[AddressType]) {
 
   import OnChainAddressRefresher._
 
@@ -45,7 +47,7 @@ private class OnChainAddressRefresher(generator: OnChainAddressGenerator,
   def idle(): Behavior[Command] = Behaviors.receiveMessage {
     case RenewPubkeyScript =>
       context.log.debug("renewing script (current={})", Script.write(finalPubkeyScript.get()).toHex)
-      context.pipeToSelf(generator.getReceivePublicKeyScript()) {
+      context.pipeToSelf(generator.getReceivePublicKeyScript(addressType_opt)) {
         case Success(script) => SetPubkeyScript(script)
         case Failure(reason) => Error(reason)
       }
