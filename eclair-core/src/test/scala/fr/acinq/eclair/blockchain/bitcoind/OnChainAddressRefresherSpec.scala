@@ -42,4 +42,23 @@ class OnChainAddressRefresherSpec extends TestKitBaseClass with AnyFunSuiteLike 
     assert(renewedCount.get() == 2)
   }
 
+  test("renew shutdown address with requested address type") {
+    val initialScript = Script.pay2tr(randomKey().xOnlyPublicKey(), KeyPathTweak)
+    val p2wpkhScript = Script.pay2wpkh(randomKey().publicKey)
+    val finalPubkeyScript = new AtomicReference[Seq[ScriptElt]](initialScript)
+    val requestedAddressType = new AtomicReference[Option[AddressType]](None)
+    val generator = new OnChainAddressGenerator {
+      override def getReceivePublicKeyScript(addressType: Option[AddressType] = None)(implicit ec: ExecutionContext): Future[Seq[ScriptElt]] = {
+        requestedAddressType.set(addressType)
+        Future.successful(p2wpkhScript)
+      }
+    }
+
+    val manager = system.spawnAnonymous(OnChainAddressRefresher(generator, finalPubkeyScript, 1 second, addressType_opt = Some(AddressType.P2wpkh)))
+    manager ! OnChainAddressRefresher.RenewPubkeyScript
+
+    awaitCond(finalPubkeyScript.get() == p2wpkhScript)
+    assert(requestedAddressType.get() == Some(AddressType.P2wpkh))
+  }
+
 }
