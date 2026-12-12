@@ -321,6 +321,14 @@ class PaymentInitiatorSpec extends TestKitBaseClass with FixtureAnyFunSuiteLike 
     Bolt12Invoice(invoiceRequest, paymentPreimage, priv_e.privateKey, 300 seconds, features, Seq(PaymentBlindedRoute(blindedRoute, paymentInfo)))
   }
 
+  test("blinded payment final expiry doesn't include randomized sender padding", Tag(Tags.RandomizeFinalExpiry)) { f =>
+    import f._
+    val payerKey = randomKey()
+    val invoice = createBolt12Invoice(Features(Blake2b -> Mandatory), payerKey)
+    val req = SendPaymentToNode(sender.ref, finalAmount, invoice, Nil, 1, routeParams = nodeParams.routerConf.pathFindingExperimentConf.getRandomConf().getDefaultRouteParams, payerKey_opt = Some(payerKey))
+    assert(req.finalExpiry(nodeParams) == CltvExpiryDelta(0).toCltvExpiry(nodeParams.currentBlockHeight))
+  }
+
   test("forward single-part blinded payment") { f =>
     import f._
     val payerKey = randomKey()
