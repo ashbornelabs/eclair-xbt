@@ -210,12 +210,11 @@ object PaymentInitiator {
     def paymentHash: ByteVector32 = invoice.paymentHash
     // @formatter:on
     def finalExpiry(nodeParams: NodeParams): CltvExpiry = {
-      val minFinalCltvExpiryDelta = invoice match {
-        case invoice: Bolt11Invoice => invoice.minFinalCltvExpiryDelta
+      invoice match {
+        case invoice: Bolt11Invoice => nodeParams.paymentFinalExpiry.computeFinalExpiry(nodeParams.currentBlockHeight, invoice.minFinalCltvExpiryDelta)
         // For blinded payments, the min-final-expiry-delta is included in the blinded path instead of being added explicitly by the sender.
-        case _: Bolt12Invoice => CltvExpiryDelta(0)
+        case _: Bolt12Invoice => CltvExpiryDelta(0).toCltvExpiry(nodeParams.currentBlockHeight)
       }
-      nodeParams.paymentFinalExpiry.computeFinalExpiry(nodeParams.currentBlockHeight, minFinalCltvExpiryDelta)
     }
   }
 
